@@ -28,7 +28,7 @@ public class DriverFactory {
         Map<String, Object> prefs = new HashMap<>();
         prefs.put("credentials_enable_service", false);
         prefs.put("profile.password_manager_enabled", false);
-        prefs.put("profile.password_manager_leak_detection", false); // 🔑 THIS FIXES YOUR ISSUE
+        prefs.put("profile.password_manager_leak_detection", false); //
 
         options.setExperimentalOption("prefs", prefs);
 
