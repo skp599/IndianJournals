@@ -16,7 +16,7 @@ public class LoginSteps {
         loginPage = new LoginPage(DriverFactory.getDriver());
         loginPage.openUrl();
 
-        // Load all Excel rows
+        // Load Excel
         excelData = ExcelReader.getData("LoginData");
     }
 
@@ -27,36 +27,48 @@ public class LoginSteps {
 
             String username = excelData[row][0].toString();
             String password = excelData[row][1].toString();
+            String expectedResult = excelData[row][2].toString().trim().toUpperCase();
 
-            System.out.println("Attempting login with row " + (row + 1) + ": " + username);
+            System.out.println("\n=================================");
+            System.out.println("Running row " + (row + 1));
+            System.out.println("Username: " + username);
+            System.out.println("Expected: " + expectedResult);
 
+            // If expected blank → data issue
+            if (expectedResult.isEmpty()) {
+                Assert.fail("Expected result missing in Excel at row " + (row + 1));
+            }
+
+            // Perform login
             loginPage.login(username, password);
 
-            boolean success = loginPage.isLoginSuccess();
-            boolean error = loginPage.isLoginError();
+            // Get actual result from UI
+            String actualResult = loginPage.getLoginResult();
 
-            if (success && error) {
-                Assert.fail("❌ Invalid UI state (both success & error shown) for row " + (row + 1));
-            }
+            System.out.println("Actual: " + actualResult);
 
-            if (success) {
-                System.out.println("✅ LOGIN SUCCESS for row " + (row + 1));
+            // ⭐ Write actual result into Excel (column 4)
+            ExcelReader.writeResult("LoginData", row + 1, actualResult);
 
-                // 🔑 OPTION 1: RESET STATE VIA LOGOUT
+            // ⭐ MAIN ASSERTION ⭐
+            Assert.assertEquals(
+                    actualResult,
+                    expectedResult,
+                    "Mismatch at row " + (row + 1)
+            );
+
+            // logout only if success
+            if (actualResult.equals("SUCCESS")) {
                 loginPage.logout();
-
-            } else if (error) {
-                System.out.println("❌ LOGIN FAILED for row " + (row + 1));
-
-                // Stay on login page → ready for next row
-            } else {
-                Assert.fail("⚠️ No success or error detected for row " + (row + 1));
             }
+
+            System.out.println("✅ Row " + (row + 1) + " PASSED");
+            System.out.println("=================================\n");
         }
     }
 
     @Then("login result should be validated")
     public void login_result_should_be_validated() {
-        // Validation handled inside loop
+        System.out.println("All Excel rows validated successfully.");
     }
 }
